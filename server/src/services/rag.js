@@ -1,0 +1,86 @@
+// Lightweight retrieval: extract -> chunk -> BM25-style keyword ranking. No vector DB.
+const STOPWORDS = new Set(
+  'a an and are as at be by for from has have how i in is it its of on or our that the their there this to was we what when which who will with you your do does can should must about say says'.split(' ')
+);
+
+function tokenize(text) {
+  return String(text)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length > 1 && !STOPWORDS.has(t))
+    .map(stem);
+}
+
+// Very small stemmer so "interviews" matches "interview" and "joining" matches "join".
+function stem(t) {
+  return t.replace(/(ing|ed|es|s)$/, (m, _s, offset) => (offset >= 3 ? '' : m));
+}
+
+async function extractText(buffer, filename) {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.pdf')) {
+    const pdfParse = require('pdf-parse/lib/pdf-parse.js'); // avoids the package's debug-mode index.js
+    const out = await pdfParse(buffer);
+    return out.text;
+  }
+  if (lower.endsWith('.txt') || lower.endsWith('.md')) return buffer.toString('utf8');
+  throw new Error('Unsupported file type. Upload a .pdf, .txt or .md file.');
+}
+
+// Paragraph-aware chunks of ~maxChars with a small overlap so a rule that straddles a
+// boundary still appears whole in at least one chunk.
+function chunkText(text, maxChars = 700, overlap = 120) {
+  const paragraphs = text.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const chunks = [];
+  let current = '';
+  const flush = () => {
+    if (current.trim()) chunks.push(current.trim());
+  };
+  for (const p of paragraphs) {
+    if (current && current.length + p.length + 1 > maxChars) {
+      flush();
+      current = current.slice(-overlap).replace(/^\S*\s/, '') + ' ';
+    }
+    if (p.length > maxChars) {
+      // very long paragraph: hard-split on sentence-ish boundaries
+      for (const piece of p.match(new RegExp(`.{1,${maxChars}}(\\s|$)`, 'g')) || [p]) {
+        if (current.length + piece.length > maxChars) { flush(); current = ''; }
+        current += piece;
+      }
+    } else {
+      current += (current ? ' ' : '') + p;
+    }
+  }
+  flush();
+  return chunks;
+}
+
+/**
+ * BM25 over the given chunks [{text, ...}]. Returns top-k with score > 0 and
+ * at least one query term matched. Empty array means "no evidence".
+ */
+function rankChunks(query, chunks, k = 4) {
+  const qTerms = [...new Set(tokenize(query))];
+  if (!qTerms.length || !chunks.length) return [];
+  const docs = chunks.map((c) => tokenize(c.text));
+  const avgLen = docs.reduce((s, d) => s + d.length, 0) / docs.length || 1;
+  const df = {};
+  for (const d of docs) for (const t of new Set(d)) df[t] = (df[t] || 0) + 1;
+  const N = docs.length;
+  const k1 = 1.4, b = 0.75;
+
+  const scored = chunks.map((chunk, i) => {
+    const tf = {};
+    for (const t of docs[i]) tf[t] = (tf[t] || 0) + 1;
+    let score = 0;
+    for (const t of qTerms) {
+      if (!tf[t]) continue;
+      const idf = Math.log(1 + (N - df[t] + 0.5) / (df[t] + 0.5));
+      score += (idf * tf[t] * (k1 + 1)) / (tf[t] + k1 * (1 - b + (b * docs[i].length) / avgLen));
+    }
+    return { chunk, score };
+  });
+  return scored.filter((s) => s.score > 0).sort((a, b) => b.score - a.score).slice(0, k);
+}
+
+module.exports = { extractText, chunkText, rankChunks, tokenize };

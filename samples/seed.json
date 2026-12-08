@@ -1,0 +1,23 @@
+{
+  "jobs": [
+    { "title": "Backend Engineer", "department": "Engineering", "location": "Pune", "status": "open", "description": "Build and maintain Node.js APIs and MongoDB data models.", "requiredSkills": ["Node.js", "MongoDB", "JavaScript", "Docker"] },
+    { "title": "Frontend Developer", "department": "Engineering", "location": "Remote", "status": "open", "description": "Build responsive React interfaces.", "requiredSkills": ["React", "JavaScript", "Tailwind CSS", "HTML", "CSS"] },
+    { "title": "Data Analyst", "department": "Analytics", "location": "Bengaluru", "status": "open", "description": "Turn product data into decisions.", "requiredSkills": ["Python", "SQL"] },
+    { "title": "DevOps Engineer", "department": "Platform", "location": "Hyderabad", "status": "closed", "description": "Position filled in November.", "requiredSkills": ["Docker", "Kubernetes", "AWS"] },
+    { "title": "AI Engineer Intern", "department": "AI", "location": "Remote", "status": "open", "description": "Prototype LLM features with tool calling and RAG.", "requiredSkills": ["Python", "LLM", "RAG"] }
+  ],
+  "candidates": [
+    { "name": "Aarav Sharma", "email": "aarav.sharma@example.com", "skills": ["Node.js", "MongoDB", "JavaScript", "Docker"], "experienceYears": 4, "noticePeriodDays": 30, "stage": "interview", "job": "Backend Engineer" },
+    { "name": "Diya Patel", "email": "diya.patel@example.com", "skills": ["React", "JavaScript", "Tailwind CSS", "HTML", "CSS"], "experienceYears": 3, "noticePeriodDays": 15, "stage": "screening", "job": "Frontend Developer" },
+    { "name": "Rohan Mehta", "email": "rohan.mehta@example.com", "skills": ["Python", "SQL", "Machine Learning"], "experienceYears": 2, "noticePeriodDays": 0, "stage": "applied", "job": "Data Analyst" },
+    { "name": "Ananya Iyer", "email": "ananya.iyer@example.com", "skills": ["Python", "LLM", "RAG", "Git"], "experienceYears": 1, "noticePeriodDays": 10, "stage": "screening", "job": "AI Engineer Intern" },
+    { "name": "Karthik Reddy", "email": "karthik.reddy@example.com", "skills": ["Java", "SQL", "AWS"], "experienceYears": 6, "noticePeriodDays": 60, "stage": "offer", "job": "Backend Engineer" },
+    { "name": "Meera Nair", "email": "meera.nair@example.com", "skills": ["Python", "SQL", "Git"], "experienceYears": 5, "noticePeriodDays": 45, "stage": "interview", "job": "Data Analyst" },
+    { "name": "Arjun Verma", "email": "arjun.verma@example.com", "skills": ["Node.js", "React", "MongoDB", "Express"], "experienceYears": 2, "noticePeriodDays": 15, "stage": "applied", "job": "Backend Engineer" },
+    { "name": "Sneha Kulkarni", "email": "sneha.kulkarni@example.com", "skills": ["React", "TypeScript", "CSS"], "experienceYears": 1, "noticePeriodDays": 30, "stage": "applied", "job": "Frontend Developer" },
+    { "name": "Vivek Singh", "email": "vivek.singh@example.com", "skills": ["Docker", "Kubernetes", "AWS", "Python"], "experienceYears": 7, "noticePeriodDays": 90, "stage": "hired", "job": "DevOps Engineer" },
+    { "name": "Isha Gupta", "email": "isha.gupta@example.com", "skills": ["Python", "LLM", "Machine Learning"], "experienceYears": 0, "noticePeriodDays": 0, "stage": "interview", "job": "AI Engineer Intern" },
+    { "name": "Nikhil Joshi", "email": "nikhil.joshi@example.com", "skills": ["JavaScript", "Node.js", "SQL"], "experienceYears": 3, "noticePeriodDays": 20, "stage": "rejected", "job": "Backend Engineer" },
+    { "name": "Pooja Desai", "email": "pooja.desai@example.com", "skills": ["HTML", "CSS", "JavaScript"], "experienceYears": 2, "noticePeriodDays": null, "stage": "screening", "job": "Frontend Developer" }
+  ]
+}
