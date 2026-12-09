@@ -131,3 +131,27 @@ test('missing API key -> clear 503 instead of a crash', async () => {
     config.groqKey = originalKey;
   }
 });
+
+
+test('Unicode formatting characters in citations are normalized safely', () => {
+  const { buildCitations } = require('../src/services/agent');
+
+  const ref = 'cand:1234567890abcdef12345678';
+  const sourceMap = new Map([
+    [ref, {
+      type: 'candidate',
+      label: 'Test Candidate',
+      detail: 'Candidate record'
+    }]
+  ]);
+
+  const result = buildCitations(
+    `Test Candidate [\u200B${ref}\u200B] [\u200Bcand:aaaaaaaaaaaaaaaaaaaaaaaa\u200B]`,
+    sourceMap
+  );
+
+  expect(result.text).toBe('Test Candidate [1]');
+  expect(result.citations).toHaveLength(1);
+  expect(result.citations[0].ref).toBe(ref);
+  expect(result.citations[0].label).toBe('Test Candidate');
+});

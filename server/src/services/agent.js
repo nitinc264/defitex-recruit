@@ -1,6 +1,6 @@
 const { TOOL_DEFS, runTool } = require('./tools');
 
-const MAX_STEPS = 5;
+const MAX_STEPS = 8;
 const DONT_KNOW = "I don't know based on the available information.";
 
 const SYSTEM_PROMPT = `You are a recruitment assistant for a small hiring team. You answer using tools that read the live database and uploaded policy documents.
@@ -13,7 +13,14 @@ Rules:
 5. To change a candidate's stage, call propose_stage_change ONLY when the user's own message asks for it. It only creates a proposal. After calling it, say a proposal is ready and the user must press Confirm. Never say a change was made.
 6. For eligibility questions:
    - First search the policy for eligibility criteria.
-   - Retrieve candidates using the relevant filters.
+   - For general eligibility questions, retrieve all candidates using search_candidates with empty arguments.
+   - Evaluate every returned candidate against the policy and their assigned job.
+   - Do not apply global experience or skill filters when the policy contains role-specific exceptions.
+   - Respect the difference between at least one required skill and all required skills.
+   - List every qualifying candidate, not just examples.
+   - Distinguish candidates meeting eligibility criteria from those already rejected or hired.
+   - Identify candidates requiring approval or having missing information separately.
+   - Cite the relevant job record alongside each qualifying candidate.
    - Retrieve the relevant job requirements using the available job tools.
    - Compare candidate skills with actual required job skills.
    - Never assume that having any skill means the candidate meets the job requirements.
@@ -29,7 +36,7 @@ const REF_SHAPE = /^(cand|job|doc):[A-Za-z0-9]+$/;
 function buildCitations(text, sourceMap) {
   const order = [];
 
-  const normalized = String(text)
+  const normalized = String(text).replace(/[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g, "")
     .replace(/\u3010([^\u3010\u3011]+)\u3011/g, '[$1]')
     .replace(/\uFF3B([^\uFF3B\uFF3D]+)\uFF3D/g, '[$1]');
 

@@ -58,7 +58,7 @@ npm test               # needs MongoDB running; uses a separate database "defite
 npm run smoke:chat     # real Groq call against the running app (needs GROQ_API_KEY, `npm run seed`, `npm run dev`)
 ```
 
-`npm test` runs **60 automated tests using Node.js Test Runner, Expect and Supertest** across CRUD, CSV cleaning, document retrieval (including a real PDF), permissions, chat/citations, action confirmation and the Groq client wiring. Tools, MongoDB, permissions and confirmation logic are all real in these tests; **only the LLM is replaced** by a scripted function (see "What was verified" below for what that does and does not prove).
+`npm test` runs **61 automated tests using Node.js Test Runner, Expect and Supertest** across CRUD, CSV cleaning, document retrieval (including a real PDF), permissions, chat/citations, action confirmation and the Groq client wiring. Tools, MongoDB, permissions and confirmation logic are all real in these tests; **only the LLM is replaced** by a scripted function (see "What was verified" below for what that does and does not prove).
 
 ---
 
@@ -72,7 +72,7 @@ React (Vite)  ──/api──▶  Express ──▶ MongoDB
                            ├─ services/csv.js    pure function: messy CSV → clean rows + summary
                            ├─ services/rag.js    extract → chunk → BM25-style ranking (no vector DB)
                            ├─ services/tools.js  the 4 tools the LLM may call
-                           ├─ services/agent.js  tool-calling loop (max 5 steps) + citation verification
+                           ├─ services/agent.js  tool-calling loop (max 8 steps) + citation verification
                            ├─ services/actions.js propose / confirm / cancel state machine
                            └─ services/llm.js    ~20 lines of fetch to Groq
 ```
@@ -80,7 +80,7 @@ React (Vite)  ──/api──▶  Express ──▶ MongoDB
 **Chat request, step by step**
 
 1. The browser sends only `user`/`assistant` text. The server rejects any other roles, so a client can't inject `system` or `tool` messages.
-2. The server adds its system prompt and lets the LLM call tools, up to 5 steps.
+2. The server adds its system prompt and lets the LLM call tools, up to 8 steps.
 3. Tools run on the server, with the *real user's* identity, against MongoDB or the document chunks, and return records that each carry a `ref` (`cand:<id>`, `job:<id>`, `doc:<chunkId>`).
 4. The model writes an answer that tags facts with those refs.
 5. The server keeps only refs that were actually returned by tools **in this turn**, renumbers them `[1] [2]…`, and attaches the record or excerpt as the citation. Invented refs are silently dropped.
@@ -168,7 +168,7 @@ Upload → text extraction (`pdf-parse` for PDF, plain read for `.txt`/`.md`) �
 
 ### Automated tests
 
-All 60 automated tests across 11 suites passed locally on Windows using Node.js 22.13.0 and MongoDB.
+All 61 automated tests across 11 suites passed locally on Windows using Node.js 22.13.0 and MongoDB.
 
 | Metric | Result |
 |---|---|
@@ -232,3 +232,43 @@ server/   Express API (src/, tests/, scripts/)
 samples/  seed.json (synthetic jobs + candidates), candidates_messy.csv,
           recruitment_policy.md, benefits_and_relocation_policy.pdf, policy_with_injection.txt
 ```
+
+---
+
+## Final acceptance testing
+
+The application was tested locally on Windows using a fresh clone of the public GitHub repository and a separate MongoDB database.
+
+| Verification | Result |
+|---|---|
+| Fresh clone, dependency installation and database seeding | Passed |
+| Candidate and job CRUD | Passed |
+| Messy CSV import | 8 imported, 7 rejected, 3 duplicates skipped |
+| Repeated CSV import | 0 imported, 11 duplicates skipped |
+| Live database retrieval after record updates | Passed |
+| PDF upload, extraction, retrieval and citations | Passed |
+| Combined policy and candidate eligibility reasoning | Verified on representative queries |
+| Unknown information handling | Passed |
+| AI action proposal, confirmation and cancellation | Passed |
+| Viewer permissions and direct API authorization | Passed (HTTP 403) |
+| Uploaded-document prompt injection test | Passed for the tested document |
+| Automated tests | 61 passed, 0 failed |
+| Frontend production build | Passed |
+| Root, frontend and backend npm audits | 0 known vulnerabilities reported |
+
+### Reliability improvements
+
+- Normalizes invisible Unicode formatting characters in model-generated citation references.
+- Validates citations against actual tool results.
+- Improves eligibility reasoning across candidate records, job requirements and recruitment policies.
+- Allows up to eight agent steps for multi-tool questions.
+- Includes an automated regression test for Unicode citation handling.
+
+### Observed limitations
+
+- Live LLM responses can occasionally omit citations or eligibility caveats despite prompt instructions.
+- Groq free-tier rate limits can interrupt consecutive requests.
+- Candidate searches are bounded, so broad eligibility answers may not cover larger datasets.
+- Skill normalization can alter capitalization, such as FastAPI becoming Fastapi.
+- Prompt injection resistance was verified against a representative malicious document, not every possible attack.
+- This is a locally verified prototype; production deployment, load testing and production-grade authentication are outside its current scope.
