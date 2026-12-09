@@ -1,0 +1,19 @@
+@import '@fontsource-variable/schibsted-grotesk';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --color-fog: #edf0f3;
+  --color-ink: #17212b;
+  --color-steel: #566472;
+  --color-rule: #d5dbe1;
+  --color-teal: #0e7c7b;
+  --color-teal-dark: #0a5f5e;
+  --color-amber: #e0a100;
+  --color-amber-soft: #fff6d9;
+  --color-danger: #b42318;
+}
+
+body { background: var(--color-fog); color: var(--color-ink); font-family: var(--font-sans); }
+:focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
