@@ -119,7 +119,7 @@ export default function Chat({ canEdit }) {
           </div>
         )}
         {messages.map((m, mi) => (
-          <div key={mi} className={m.role === 'user' ? 'ml-auto max-w-[85%] rounded-md bg-ink px-3 py-2 text-white' : 'max-w-[92%]'}>
+          <div key={mi} data-role={m.role} className={m.role === 'user' ? 'ml-auto max-w-[85%] rounded-md bg-ink px-3 py-2 text-white' : 'max-w-[92%]'}>
             {m.role === 'user' ? <p className="whitespace-pre-wrap">{m.content}</p> : m.error ? (
               <p className="rounded-md border border-danger/30 bg-red-50 px-3 py-2 text-sm text-danger" role="alert">{m.content}</p>
             ) : (

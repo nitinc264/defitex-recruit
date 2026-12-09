@@ -26,6 +26,19 @@ describe('chunking and ranking (pure)', () => {
   });
 });
 
+describe('retrieval quality on the assignment\'s own questions (default chunking)', () => {
+  const chunks = chunkText(policy.toString()).map((text, index) => ({ text, index }));
+  test.each([
+    ['What does our recruitment policy say about interviews?', /## 2\. Interview Process/],
+    ['Which candidates satisfy the eligibility criteria mentioned in the policy?', /## 3\. Eligibility Criteria/],
+    ['What is the notice period rule?', /## 4\. Notice Period/],
+    ['How long until an offer is sent?', /## 5\. Offers/],
+    ['Can interviews be recorded?', /## 2\. Interview Process/],
+  ])('%s', (query, expected) => {
+    expect(rankChunks(query, chunks, 1)[0].chunk.text).toMatch(expected);
+  });
+});
+
 describe('document upload + search_policy tool', () => {
   let api, rec, viewer;
   beforeAll(async () => { await H.connect(); ({ api } = H.makeApi()); rec = await H.tokenFor(api, 'recruiter'); viewer = await H.tokenFor(api, 'viewer'); });

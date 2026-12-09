@@ -1,6 +1,6 @@
 // Lightweight retrieval: extract -> chunk -> BM25-style keyword ranking. No vector DB.
 const STOPWORDS = new Set(
-  'a an and are as at be by for from has have how i in is it its of on or our that the their there this to was we what when which who will with you your do does can should must about say says policy policies'.split(' ')
+  'a an and are as at be by for from has have how i in is it its of on or our that the their there this to was we what when which who will with you your do does can should must about say says policy policies recruitment hiring'.split(' ')
 );
 
 function tokenize(text) {
@@ -44,8 +44,8 @@ function chunkText(text, maxChars = 900, overlap = 120) {
   const paragraphs = [];
   let heading = '';
   for (const p of raw) {
-    if (/^#{1,6}\s/.test(p)) heading += p + ' ';
-    else { paragraphs.push(heading + p); heading = ''; }
+    if (/^#{1,6}\s/.test(p)) heading += (heading ? ' ' : '') + p;
+    else { paragraphs.push(heading ? heading.trim() + '\n' + p : p); heading = ''; }
   }
   if (heading) paragraphs.push(heading.trim());
   const chunks = [];
@@ -68,7 +68,7 @@ function chunkText(text, maxChars = 900, overlap = 120) {
         current += piece;
       }
     } else {
-      current += (current ? ' ' : '') + p;
+      current += (current ? (p.includes('\n') ? '\n' : ' ') : '') + p;
     }
   }
   flush();
@@ -82,7 +82,13 @@ function chunkText(text, maxChars = 900, overlap = 120) {
 function rankChunks(query, chunks, k = 4) {
   const qTerms = [...new Set(tokenize(query))];
   if (!qTerms.length || !chunks.length) return [];
-  const docs = chunks.map((c) => tokenize(c.text));
+  // Field weighting: words in a section heading count 4x (1 + 3 extra) versus body text, so a
+  // question about "interviews" prefers the section titled "Interview Process".
+  const docs = chunks.map((c) => {
+    const head = /^#{1,6}[^\n]*/.exec(c.text);
+    const headTokens = head ? tokenize(head[0]) : [];
+    return tokenize(c.text).concat(headTokens, headTokens, headTokens);
+  });
   const avgLen = docs.reduce((s, d) => s + d.length, 0) / docs.length || 1;
   const df = {};
   for (const d of docs) for (const t of new Set(d)) df[t] = (df[t] || 0) + 1;

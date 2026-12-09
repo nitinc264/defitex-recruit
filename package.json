@@ -7,7 +7,8 @@
     "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
     "seed": "npm run seed --prefix server",
     "test": "npm test --prefix server",
-    "smoke:chat": "npm run smoke:chat --prefix server"
+    "smoke:chat": "npm run smoke:chat --prefix server",
+    "mock-llm": "npm run mock-llm --prefix server"
   },
   "devDependencies": { "concurrently": "^9.0.0" }
 }
