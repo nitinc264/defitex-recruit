@@ -1,3 +1,6 @@
+const { test, describe, before: beforeAll, after: afterAll, beforeEach, afterEach } = require('node:test');
+const { expect } = require('expect');
+
 const fs = require('fs');
 const path = require('path');
 const { chunkText, rankChunks } = require('../src/services/rag');
@@ -26,17 +29,19 @@ describe('chunking and ranking (pure)', () => {
   });
 });
 
-describe('retrieval quality on the assignment\'s own questions (default chunking)', () => {
+describe('retrieval quality on representative recruitment questions (default chunking)', () => {
   const chunks = chunkText(policy.toString()).map((text, index) => ({ text, index }));
-  test.each([
+  for (const [query, expected] of [
     ['What does our recruitment policy say about interviews?', /## 2\. Interview Process/],
     ['Which candidates satisfy the eligibility criteria mentioned in the policy?', /## 3\. Eligibility Criteria/],
     ['What is the notice period rule?', /## 4\. Notice Period/],
     ['How long until an offer is sent?', /## 5\. Offers/],
     ['Can interviews be recorded?', /## 2\. Interview Process/],
-  ])('%s', (query, expected) => {
-    expect(rankChunks(query, chunks, 1)[0].chunk.text).toMatch(expected);
-  });
+  ]) {
+    test(query, () => {
+      expect(rankChunks(query, chunks, 1)[0].chunk.text).toMatch(expected);
+    });
+  }
 });
 
 describe('document upload + search_policy tool', () => {

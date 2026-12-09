@@ -29,7 +29,7 @@ router.post('/', recruiter, async (req, res) => {
 
 router.put('/:id', recruiter, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid job id.' });
-  const job = await Job.findByIdAndUpdate(req.params.id, { $set: pick(req.body) }, { new: true, runValidators: true });
+  const job = await Job.findByIdAndUpdate(req.params.id, { $set: pick(req.body) }, { returnDocument: 'after', runValidators: true });
   if (!job) return res.status(404).json({ error: 'Job not found.' });
   res.json(job);
 });

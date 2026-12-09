@@ -26,7 +26,7 @@ export default function Login({ onLogin }) {
   return (
     <main className="mx-auto grid min-h-screen max-w-4xl items-center gap-10 px-5 py-10 md:grid-cols-2">
       <div>
-        <h1 className="text-4xl font-semibold tracking-tight">Defitex Recruit</h1>
+        <h1 className="text-4xl font-semibold tracking-tight">RecruitAI</h1>
         <p className="mt-3 max-w-sm text-steel">Track jobs and candidates, import messy spreadsheets, and ask the assistant questions backed by your live data and policy documents.</p>
         <div className="mt-8 space-y-3">
           {DEMO.map((d) => (

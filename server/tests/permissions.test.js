@@ -1,3 +1,6 @@
+const { test, describe, before: beforeAll, after: afterAll, beforeEach, afterEach } = require('node:test');
+const { expect } = require('expect');
+
 const jwt = require('jsonwebtoken');
 const config = require('../src/config');
 const H = require('./helpers');

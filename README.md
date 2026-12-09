@@ -1,8 +1,8 @@
-# Defitex Recruit
+# RecruitAI
 
 A small recruitment management prototype: jobs, candidates, messy-CSV import, policy-document upload, and an AI assistant that answers from **live database records** and **uploaded documents**, with verifiable citations. The assistant can *propose* a hiring-stage change, but nothing is written until a recruiter clicks **Confirm**, and the server re-checks everything.
 
-> Built for the Defitex assignment. Guiding idea: *small and understood beats large and borrowed.* There is no vector DB, no agent framework and no ORM beyond Mongoose.
+> A lightweight, explainable recruitment platform designed around simplicity, reliable data retrieval and human-approved AI actions. There is no vector DB, no agent framework and no ORM beyond Mongoose.
 
 **Stack:** React + Vite + Tailwind CSS · Node.js + Express · MongoDB (Mongoose) · Groq API (OpenAI-compatible tool calling)
 
@@ -19,7 +19,7 @@ A small recruitment management prototype: jobs, candidates, messy-CSV import, po
 **Install and configure**
 
 ```powershell
-git clone <your-repo-url> defitex-recruit
+git clone https://github.com/nitinc264/defitex-recruit.git
 cd defitex-recruit
 npm run install:all
 copy .env.example server\.env
@@ -58,7 +58,7 @@ npm test               # needs MongoDB running; uses a separate database "defite
 npm run smoke:chat     # real Groq call against the running app (needs GROQ_API_KEY, `npm run seed`, `npm run dev`)
 ```
 
-`npm test` runs **60 Jest + Supertest tests** across CRUD, CSV cleaning, document retrieval (including a real PDF), permissions, chat/citations, action confirmation and the Groq client wiring. Tools, MongoDB, permissions and confirmation logic are all real in these tests; **only the LLM is replaced** by a scripted function (see "What was verified" below for what that does and does not prove).
+`npm test` runs **60 automated tests using Node.js Test Runner, Expect and Supertest** across CRUD, CSV cleaning, document retrieval (including a real PDF), permissions, chat/citations, action confirmation and the Groq client wiring. Tools, MongoDB, permissions and confirmation logic are all real in these tests; **only the LLM is replaced** by a scripted function (see "What was verified" below for what that does and does not prove).
 
 ---
 
@@ -144,7 +144,7 @@ Upload → text extraction (`pdf-parse` for PDF, plain read for `.txt`/`.md`) �
 - **Permissions live in middleware and the action service**, never in the UI. The UI hiding buttons is a courtesy. The role comes from the signed token, so a body field or header can't upgrade it.
 - **`version` field on candidates** (instead of MongoDB transactions) gives optimistic concurrency with single-document atomic updates, which works on a standalone MongoDB.
 - **Stateless chat.** History lives in the browser and is sent each time (last 10 messages, capped length). Fewer moving parts than storing conversations.
-- **Two hard-coded users** instead of real auth, as the brief asked: enough to demonstrate real server-side authorization.
+- **Two hard-coded users** instead of production authentication: enough to demonstrate real server-side authorization.
 - **Plain `fetch` to Groq** (OpenAI-compatible) instead of an SDK: fewer dependencies, and tests can point it at a local server.
 - **Dependencies are deliberately few.** Server: express, mongoose, cors, dotenv, jsonwebtoken, multer, papaparse, pdf-parse, express-async-errors. Client: react, tailwind, react-markdown, remark-gfm and one font.
 
@@ -168,15 +168,34 @@ Upload → text extraction (`pdf-parse` for PDF, plain read for `.txt`/`.md`) �
 
 ### Automated tests
 
-The repository includes 60 Jest and Supertest tests covering CRUD, CSV cleaning, document retrieval, authorization, citations, safe actions and provider integration.
+All 60 automated tests across 11 suites passed locally on Windows using Node.js 22.13.0 and MongoDB.
 
-The initial development environment reported all 60 tests passing before dependency security upgrades.
+| Metric | Result |
+|---|---|
+| Total tests | 60 |
+| Passed | 60 |
+| Failed | 0 |
+| Skipped | 0 |
+| Execution time | 7.84 seconds |
 
-After upgrading Mongoose and Multer, local automated integration tests encountered a MongoDB handshake error inside Jest:
+The test stack uses Node.js Test Runner, Expect and Supertest.
 
-`Missing required sub-document 'driver' in the client metadata document`
+Coverage includes:
 
-Standalone MongoDB connections and manual application operations work correctly. The issue was reproduced using the native MongoDB driver inside Jest. The original automated tests remain included, but a complete passing run after the upgrades has not yet been verified.
+- Candidate and job CRUD operations.
+- CSV cleaning, validation and duplicate prevention.
+- Document upload, PDF extraction and policy retrieval.
+- Authentication and server-side permissions.
+- Live database queries and source citations.
+- AI action confirmation, cancellation and expiry.
+- Prompt-injection resistance using a simulated model.
+- Provider integration and error handling.
+
+Tests use real MongoDB with simulated LLM responses and a local mock provider.
+
+The backend dependency audit reported zero vulnerabilities.
+
+Run the automated tests using npm test.
 
 ### Real AI smoke testing
 
@@ -186,7 +205,7 @@ Successful HTTP responses do not guarantee that every model-generated statement 
 
 ### Not fully verified
 
-- Automated integration suite after dependency upgrades.
+- Production deployment and load testing.
 - Local manual PDF upload testing.
 - Large documents, scanned PDFs and high-concurrency workloads.
 

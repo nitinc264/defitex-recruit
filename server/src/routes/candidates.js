@@ -43,7 +43,7 @@ router.put('/:id', recruiter, async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ error: 'Invalid candidate id.' });
   const data = pick(req.body);
   if (data.email && !N.isValidEmail(data.email)) return res.status(400).json({ error: 'Enter a valid email address.' });
-  const c = await Candidate.findByIdAndUpdate(req.params.id, { $set: data, $inc: { version: 1 } }, { new: true, runValidators: true }).populate('job', 'title');
+  const c = await Candidate.findByIdAndUpdate(req.params.id, { $set: data, $inc: { version: 1 } }, { returnDocument: 'after', runValidators: true }).populate('job', 'title');
   if (!c) return res.status(404).json({ error: 'Candidate not found.' });
   res.json(c);
 });

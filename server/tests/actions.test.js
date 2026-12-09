@@ -1,3 +1,6 @@
+const { test, describe, before: beforeAll, after: afterAll, beforeEach, afterEach } = require('node:test');
+const { expect } = require('expect');
+
 const fs = require('fs');
 const path = require('path');
 const H = require('./helpers');

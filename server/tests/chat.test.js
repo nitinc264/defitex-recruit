@@ -1,3 +1,6 @@
+const { test, describe, before: beforeAll, after: afterAll, beforeEach, afterEach } = require('node:test');
+const { expect } = require('expect');
+
 const fs = require('fs');
 const path = require('path');
 const H = require('./helpers');
@@ -103,11 +106,28 @@ test('system prompt tells the model to treat documents as untrusted data', () =>
 });
 
 test('missing API key -> clear 503 instead of a crash', async () => {
-  const { createApp } = require('../src/app');
-  const request = require('supertest');
-  const app = request(createApp()); // real Groq client, no GROQ_API_KEY in test env
-  const token = (await app.post('/api/auth/login').send({ email: 'recruiter@defitex.test', password: 'recruiter123' })).body.token;
-  const res = await app.post('/api/chat').set(H.auth(token)).send({ messages: [{ role: 'user', content: 'hi' }] });
-  expect(res.status).toBe(503);
-  expect(res.body.error).toMatch(/GROQ_API_KEY/);
+  const config = require('../src/config');
+  const originalKey = config.groqKey;
+
+  try {
+    config.groqKey = '';
+
+    const { createApp } = require('../src/app');
+    const request = require('supertest');
+    const app = request(createApp());
+
+    const token = (await app.post('/api/auth/login').send({
+      email: 'recruiter@defitex.test',
+      password: 'recruiter123'
+    })).body.token;
+
+    const res = await app.post('/api/chat')
+      .set(H.auth(token))
+      .send({ messages: [{ role: 'user', content: 'hi' }] });
+
+    expect(res.status).toBe(503);
+    expect(res.body.error).toMatch(/GROQ_API_KEY/);
+  } finally {
+    config.groqKey = originalKey;
+  }
 });

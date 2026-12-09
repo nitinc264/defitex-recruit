@@ -1,3 +1,6 @@
+const { test, describe, before: beforeAll, after: afterAll, beforeEach, afterEach } = require('node:test');
+const { expect } = require('expect');
+
 // Exercises the REAL Groq client code (src/services/llm.js) and the whole stack over HTTP,
 // against a local OpenAI-compatible server. Proves our request/response handling; it does
 // NOT prove anything about Groq itself or the quality of a real model.

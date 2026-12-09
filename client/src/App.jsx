@@ -38,7 +38,7 @@ export default function App() {
     <div className="min-h-screen md:grid md:grid-cols-[14rem_1fr]">
       <aside className="border-b border-rule bg-ink text-white md:sticky md:top-0 md:h-screen md:border-b-0">
         <div className="flex items-center justify-between px-4 py-3 md:block md:py-5">
-          <p className="text-lg font-semibold tracking-tight">Defitex Recruit</p>
+          <p className="text-lg font-semibold tracking-tight">RecruitAI</p>
           <div className="text-right text-xs text-white/70 md:mt-1 md:text-left">
             {user.name} · <span className="font-medium text-amber">{user.role}</span>
             <button className="ml-2 underline hover:text-white" onClick={() => { setToken(null); setUser(null); }}>Sign out</button>

@@ -67,7 +67,7 @@ async function confirmAction({ user, actionId }) {
   const claimed = await PendingAction.findOneAndUpdate(
     { _id: actionId, status: 'pending', expiresAt: { $gt: new Date() } },
     { $set: { status: 'processing' } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!claimed) {
     const now = await PendingAction.findById(actionId);
@@ -90,7 +90,7 @@ async function confirmAction({ user, actionId }) {
     const updated = await Candidate.findOneAndUpdate(
       { _id: claimed.candidate, version: claimed.candidateVersion, stage: claimed.from },
       { $set: { stage: claimed.to }, $inc: { version: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (!updated) {
       await PendingAction.updateOne({ _id: actionId }, { $set: { status: 'stale' } });
@@ -115,7 +115,7 @@ async function cancelAction({ user, actionId }) {
   const res = await PendingAction.findOneAndUpdate(
     { _id: actionId, proposedBy: user.id, status: 'pending' },
     { $set: { status: 'cancelled' } },
-    { new: true }
+    { returnDocument: 'after' }
   );
   if (!res) throw new ActionError(409, 'Nothing to cancel: not yours, or already resolved.');
   return present(res);

@@ -1,4 +1,4 @@
-# Defitex Recruitment Policy (Synthetic Sample)
+# Recruitment Policy (Synthetic Sample)
 
 ## 1. Purpose
 
