@@ -65,34 +65,18 @@ describe('document upload + search_policy tool', () => {
 });
 
 describe('PDF extraction', () => {
-  // Minimal hand-built one-page PDF containing real text (no extra library needed in the test).
-  function tinyPdf(text) {
-    const stream = `BT /F1 12 Tf 50 700 Td (${text}) Tj ET`;
-    const objs = [
-      '<< /Type /Catalog /Pages 2 0 R >>',
-      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-    ];
-    let pdf = '%PDF-1.4\n'; const offsets = [];
-    objs.forEach((o, i) => { offsets.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
-    const xref = pdf.length;
-    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offsets.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('');
-    pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-    return Buffer.from(pdf);
-  }
+  const pdf = fs.readFileSync(path.join(__dirname, '..', '..', 'samples', 'benefits_and_relocation_policy.pdf'));
   let api, rec;
   beforeAll(async () => { await H.connect(); ({ api } = H.makeApi()); rec = await H.tokenFor(api, 'recruiter'); });
   beforeEach(H.reset);
   afterAll(H.disconnect);
 
-  test('a PDF upload is extracted, chunked and searchable', async () => {
-    const res = await api.post('/api/documents').set(H.auth(rec)).attach('file', tinyPdf('Relocation allowance is paid after probation'), 'relocation.pdf');
+  test('a real PDF upload is extracted, chunked and searchable', async () => {
+    const res = await api.post('/api/documents').set(H.auth(rec)).attach('file', pdf, 'benefits_and_relocation_policy.pdf');
     expect(res.status).toBe(201);
     const { runTool } = require('../src/services/tools');
     const hit = await runTool('search_policy', { query: 'relocation allowance probation' }, {});
-    expect(hit.result.excerpts[0].text).toMatch(/Relocation allowance/);
-    expect(hit.result.excerpts[0].document).toBe('relocation.pdf');
+    expect(hit.result.excerpts[0].text).toMatch(/relocation allowance/i);
+    expect(hit.result.excerpts[0].document).toBe('benefits_and_relocation_policy.pdf');
   });
 });

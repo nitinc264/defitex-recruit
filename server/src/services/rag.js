@@ -20,8 +20,16 @@ async function extractText(buffer, filename) {
   const lower = filename.toLowerCase();
   if (lower.endsWith('.pdf')) {
     const pdfParse = require('pdf-parse/lib/pdf-parse.js'); // avoids the package's debug-mode index.js
-    const out = await pdfParse(buffer);
-    return out.text;
+    // The pdf.js bundled in pdf-parse occasionally throws a spurious "bad XRef entry" on
+    // valid files (seen ~2-5% of runs on Node 22). v1.10.88 was the most reliable in our
+    // repeated runs, and parsing is idempotent, so retry a few times before giving up.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return (await pdfParse(Buffer.from(buffer), { version: 'v1.10.88' })).text;
+      } catch (e) {
+        if (attempt === 3) throw Object.assign(new Error('This PDF could not be read. Try exporting it again or upload a .txt/.md version.'), { status: 422 });
+      }
+    }
   }
   if (lower.endsWith('.txt') || lower.endsWith('.md')) return buffer.toString('utf8');
   throw new Error('Unsupported file type. Upload a .pdf, .txt or .md file.');
