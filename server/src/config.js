@@ -6,7 +6,7 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret',
   groqKey: process.env.GROQ_API_KEY || '',
   groqBaseUrl: process.env.GROQ_BASE_URL || 'https://api.groq.com/openai/v1',
-  groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+  groqModel: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   // Two fixed demo users. Deliberately simple: the point is server-side role checks.
   users: [
     {

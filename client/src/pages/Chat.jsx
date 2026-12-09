@@ -1,3 +1,5 @@
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { Button, PageHead, StageTrack, inputCls } from '../ui.jsx';
@@ -12,14 +14,85 @@ const EXAMPLES = [
 ];
 
 // Turns "[1]" markers into small badges. Markers only exist for sources the SERVER verified.
+function CitationText({ children }) {
+  return React.Children.map(children, (child) => {
+    if (typeof child !== 'string') return child;
+
+    return child.split(/(\[\d+\])/).map((part, i) =>
+      /^\[\d+\]$/.test(part)
+        ? <sup key={i} className="mx-0.5 rounded bg-teal/15 px-1 text-xs font-semibold text-teal-dark">{part.slice(1, -1)}</sup>
+        : <React.Fragment key={i}>{part}</React.Fragment>
+    );
+  });
+}
+
 function Reply({ text }) {
   return (
-    <p className="whitespace-pre-wrap leading-relaxed">
-      {text.split(/(\[\d+\])/).map((part, i) =>
-        /^\[\d+\]$/.test(part)
-          ? <sup key={i} className="mx-0.5 rounded bg-teal/15 px-1 text-xs font-semibold text-teal-dark">{part.slice(1, -1)}</sup>
-          : <span key={i}>{part}</span>)}
-    </p>
+    <div className="space-y-2 break-words leading-relaxed">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        skipHtml
+        components={{
+          p: ({ children }) => (
+            <p className="whitespace-pre-wrap">
+              <CitationText>{children}</CitationText>
+            </p>
+          ),
+          strong: ({ children }) => (
+            <strong className="font-semibold">
+              <CitationText>{children}</CitationText>
+            </strong>
+          ),
+          em: ({ children }) => (
+            <em><CitationText>{children}</CitationText></em>
+          ),
+          ul: ({ children }) => (
+            <ul className="ml-5 list-disc space-y-1">{children}</ul>
+          ),
+          ol: ({ children }) => (
+            <ol className="ml-5 list-decimal space-y-1">{children}</ol>
+          ),
+          li: ({ children }) => (
+            <li><CitationText>{children}</CitationText></li>
+          ),
+          h1: ({ children }) => (
+            <h3 className="text-lg font-semibold">{children}</h3>
+          ),
+          h2: ({ children }) => (
+            <h3 className="text-base font-semibold">{children}</h3>
+          ),
+          h3: ({ children }) => (
+            <h3 className="font-semibold">{children}</h3>
+          ),
+          table: ({ children }) => (
+            <div className="my-2 overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                {children}
+              </table>
+            </div>
+          ),
+          th: ({ children }) => (
+            <th className="border border-rule bg-white px-3 py-2 text-left font-semibold">
+              <CitationText>{children}</CitationText>
+            </th>
+          ),
+          td: ({ children }) => (
+            <td className="border border-rule px-3 py-2">
+              <CitationText>{children}</CitationText>
+            </td>
+          ),
+          blockquote: ({ children }) => (
+            <blockquote className="border-l-4 border-teal pl-3 text-steel">
+              {children}
+            </blockquote>
+          ),
+          a: ({ children }) => <span>{children}</span>,
+          img: () => null,
+        }}
+      >
+        {text}
+      </ReactMarkdown>
+    </div>
   );
 }
 

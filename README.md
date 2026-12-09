@@ -12,9 +12,9 @@ A small recruitment management prototype: jobs, candidates, messy-CSV import, po
 
 **Prerequisites**
 
-- Node.js 18+ (developed and tested on Node 22)
+- Node.js 22.13.0 or a newer compatible release
 - MongoDB running locally on the default port. Either install [MongoDB Community Server](https://www.mongodb.com/try/download/community) (it installs as a Windows service), or use a free Atlas cluster and put its URI in `MONGODB_URI`.
-- A Groq API key from <https://console.groq.com/keys> (free tier is enough)
+- A Groq API key from <https://console.groq.com/keys>. Default model: `openai/gpt-oss-120b`. Free-tier rate limits apply.
 
 **Install and configure**
 
@@ -24,7 +24,7 @@ cd defitex-recruit
 npm run install:all
 copy .env.example server\.env
 notepad server\.env        # set GROQ_API_KEY (and JWT_SECRET to any long random string)
-npm run seed               # loads 5 jobs, 12 candidates and the sample policy (WIPES existing data)
+npm run seed               # use a dedicated demo database; this replaces existing data
 npm run dev                # API on :4000, web app on :5173
 ```
 
@@ -108,7 +108,7 @@ User asks → LLM calls propose_stage_change → PendingAction saved (from, to, 
               6. mark confirmed
 ```
 
-Why each guard exists: the atomic `findOneAndUpdate` means two simultaneous confirms can't both win (tested). The candidate `version` is bumped on every edit, so if someone changes the candidate after the proposal, the confirmation is refused with a clear message (tested). The LLM has no tool that writes candidate data; the only write path is the confirm endpoint, which a human triggers.
+Why each guard exists: the atomic `findOneAndUpdate` means two simultaneous confirms can't both win (covered by automated tests). The candidate `version` is bumped on every edit, so if someone changes the candidate after the proposal, the confirmation is refused with a clear message (covered by automated tests). The LLM has no tool that writes candidate data; the only write path is the confirm endpoint, which a human triggers.
 
 ### Prompt-injection stance (uploaded documents are untrusted)
 
@@ -146,29 +146,55 @@ Upload → text extraction (`pdf-parse` for PDF, plain read for `.txt`/`.md`) �
 - **Stateless chat.** History lives in the browser and is sent each time (last 10 messages, capped length). Fewer moving parts than storing conversations.
 - **Two hard-coded users** instead of real auth, as the brief asked: enough to demonstrate real server-side authorization.
 - **Plain `fetch` to Groq** (OpenAI-compatible) instead of an SDK: fewer dependencies, and tests can point it at a local server.
-- **Dependencies are deliberately few.** Server: express, mongoose, cors, dotenv, jsonwebtoken, multer, papaparse, pdf-parse, express-async-errors. Client: react, tailwind, one font.
+- **Dependencies are deliberately few.** Server: express, mongoose, cors, dotenv, jsonwebtoken, multer, papaparse, pdf-parse, express-async-errors. Client: react, tailwind, react-markdown, remark-gfm and one font.
 
 ---
 
-## 5. What was verified (and what was not)
+## 5. Verification and testing
 
-**Verified in development, against a real MongoDB 7:**
+### Verified locally on Windows
 
-- All **60 Jest tests pass** (CRUD, CSV cleaning incl. re-import idempotency, chunking/ranking, real-PDF extraction, permissions on every write route, chat tool loop, citation stripping, "I don't know", confirm / cancel / duplicate / stale / expired / cross-user, prompt-injection worst case, query-operator injection).
-- A **real-browser run (Chromium via Playwright, 27 checks, all passed)** of the built client against the real API, MongoDB and file uploads: login, import summary, PDF upload, cited answers, expandable citations, unknown-answer, proposal card → record unchanged → Confirm → record changed, Cancel, stale confirmation refused, mobile layout without horizontal overflow, viewer restrictions and `403`s. That script is not included in the repo.
-- The real Groq HTTP client code (`llm.js`) against a local OpenAI-compatible server: request shape, auth header, tool schema, tool-result round trip, provider-failure handling.
+- Application running with Node.js 22.13.0 and a real local MongoDB instance.
+- Candidate and job creation, viewing, editing and deletion.
+- Messy CSV import: 18 rows processed, 8 imported, 7 rejected, 3 duplicates skipped and 19 cells cleaned.
+- Real Groq integration using `openai/gpt-oss-120b`: all 7 smoke-test requests returned HTTP 200 after adding delays to respect free-tier rate limits.
+- Live candidate and job queries, policy retrieval, numbered source citations and unknown-answer handling.
+- Upload and retrieval of an additional TXT policy document, including an answer grounded in the uploaded document.
+- Markdown rendering and expandable source citations in the chat interface.
+- AI stage-change proposal: candidate remained unchanged before confirmation and was updated after recruiter approval.
+- Cancelling a proposed stage change left the candidate unchanged.
+- Viewer could not propose a stage change; a direct viewer confirmation request returned HTTP 403.
+- Sample CSV synchronization automatically creates the required public directory.
 
-**NOT verified: please run this yourself before submitting**
+### Automated tests
 
-- **A real Groq model has never been called.** The environment these were built in could not reach `api.groq.com`. In every automated and browser test, the LLM is either a scripted function or `mock-llm.js`. So whether `llama-3.3-70b-versatile` reliably calls the right tools, follows the `[ref]` citation format, and says "I don't know" is **untested**. `npm run smoke:chat` runs 7 representative questions through the real model and prints answers, citations and proposals so you can check quickly. If your model of choice mishandles tool calls, change `GROQ_MODEL` (use any Groq model with tool-calling support).
-- Not run on an actual Windows machine; commands are written to be Windows-compatible (`copy`, npm scripts, `concurrently`) and the stack is cross-platform.
-- Not tested with large documents, many concurrent users, or scanned PDFs.
+The repository includes 60 Jest and Supertest tests covering CRUD, CSV cleaning, document retrieval, authorization, citations, safe actions and provider integration.
+
+The initial development environment reported all 60 tests passing before dependency security upgrades.
+
+After upgrading Mongoose and Multer, local automated integration tests encountered a MongoDB handshake error inside Jest:
+
+`Missing required sub-document 'driver' in the client metadata document`
+
+Standalone MongoDB connections and manual application operations work correctly. The issue was reproduced using the native MongoDB driver inside Jest. The original automated tests remain included, but a complete passing run after the upgrades has not yet been verified.
+
+### Real AI smoke testing
+
+Run `npm run smoke:chat` against the running application with a valid Groq API key. The script sends seven representative questions, prints answers, citations and proposals, and waits between requests to reduce rate-limit errors.
+
+Successful HTTP responses do not guarantee that every model-generated statement is correct. Review the answers and their sources.
+
+### Not fully verified
+
+- Automated integration suite after dependency upgrades.
+- Local manual PDF upload testing.
+- Large documents, scanned PDFs and high-concurrency workloads.
 
 ---
 
 ## 6. Known limitations
 
-- Answer *quality* ultimately depends on the LLM. Server guards prevent fabricated citations and unconfirmed writes; they can't make a model's wording correct.
+- Answer *quality* ultimately depends on the LLM. Server guards validate tool-source references and prevent unconfirmed candidate updates. They cannot guarantee that every model-generated claim is correct or fully cited.
 - Keyword retrieval only (no synonyms or semantic search); all chunks are loaded per query, fine for small corpora.
 - Scanned/image PDFs have no text and are rejected. The `pdf-parse` library's bundled pdf.js occasionally threw spurious `bad XRef entry` errors on valid files, so the extractor pins a more reliable version and retries up to 3 times (this took the PDF test from ~60% to 25/25 in repeated runs). A `422` is returned if it still fails.
 - Only one action type (stage change), one proposal per chat message, 10-minute expiry. No bulk updates and no audit UI (the `PendingAction` collection is the audit trail).
