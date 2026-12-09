@@ -23,8 +23,8 @@ function pick(body) {
 
 router.get('/', async (req, res) => {
   const filter = {};
-  if (req.query.stage) filter.stage = req.query.stage;
-  if (req.query.job && mongoose.isValidObjectId(req.query.job)) filter.job = req.query.job;
+  if (req.query.stage) filter.stage = String(req.query.stage); // String(): blocks ?stage[$ne]=x operator injection
+  if (req.query.job && mongoose.isValidObjectId(String(req.query.job))) filter.job = String(req.query.job);
   if (req.query.q) {
     const rx = new RegExp(escapeRegex(req.query.q), 'i');
     filter.$or = [{ name: rx }, { email: rx }, { skills: rx }];

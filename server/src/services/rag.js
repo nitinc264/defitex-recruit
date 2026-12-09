@@ -1,6 +1,6 @@
 // Lightweight retrieval: extract -> chunk -> BM25-style keyword ranking. No vector DB.
 const STOPWORDS = new Set(
-  'a an and are as at be by for from has have how i in is it its of on or our that the their there this to was we what when which who will with you your do does can should must about say says'.split(' ')
+  'a an and are as at be by for from has have how i in is it its of on or our that the their there this to was we what when which who will with you your do does can should must about say says policy policies'.split(' ')
 );
 
 function tokenize(text) {
@@ -29,15 +29,27 @@ async function extractText(buffer, filename) {
 
 // Paragraph-aware chunks of ~maxChars with a small overlap so a rule that straddles a
 // boundary still appears whole in at least one chunk.
-function chunkText(text, maxChars = 700, overlap = 120) {
-  const paragraphs = text.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+function chunkText(text, maxChars = 900, overlap = 120) {
+  const raw = text.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  // Keep a markdown heading together with the paragraph that follows it, otherwise the
+  // heading ends up at the tail of the previous chunk and retrieval ranks the wrong text.
+  const paragraphs = [];
+  let heading = '';
+  for (const p of raw) {
+    if (/^#{1,6}\s/.test(p)) heading += p + ' ';
+    else { paragraphs.push(heading + p); heading = ''; }
+  }
+  if (heading) paragraphs.push(heading.trim());
   const chunks = [];
   let current = '';
   const flush = () => {
     if (current.trim()) chunks.push(current.trim());
   };
   for (const p of paragraphs) {
-    if (current && current.length + p.length + 1 > maxChars) {
+    if (/^#{1,6}\s/.test(p) && current.trim()) {
+      flush(); // new section -> new chunk, no overlap from the previous section
+      current = '';
+    } else if (current && current.length + p.length + 1 > maxChars) {
       flush();
       current = current.slice(-overlap).replace(/^\S*\s/, '') + ' ';
     }

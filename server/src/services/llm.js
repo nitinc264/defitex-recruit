@@ -8,11 +8,18 @@ async function groqChat({ messages, tools }) {
     e.status = 503;
     throw e;
   }
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
-    body: JSON.stringify({ model: config.groqModel, messages, tools, tool_choice: 'auto', temperature: 0.1 }),
-  });
+  let res;
+  try {
+    res = await fetch(`${config.groqBaseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.groqKey}` },
+      body: JSON.stringify({ model: config.groqModel, messages, tools, tool_choice: 'auto', temperature: 0.1 }),
+    });
+  } catch {
+    const e = new Error('Could not reach the AI provider. Check your internet connection and try again.');
+    e.status = 502;
+    throw e;
+  }
   if (!res.ok) {
     const body = await res.text().catch(() => '');
     const e = new Error(`AI provider error (${res.status}). ${body.slice(0, 200)}`);

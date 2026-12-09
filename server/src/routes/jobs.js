@@ -16,7 +16,7 @@ function pick(body) {
 }
 
 router.get('/', async (req, res) => {
-  const filter = req.query.status ? { status: req.query.status } : {};
+  const filter = req.query.status ? { status: String(req.query.status) } : {};
   const jobs = await Job.find(filter).sort({ createdAt: -1 }).lean();
   const counts = await Candidate.aggregate([{ $match: { job: { $ne: null } } }, { $group: { _id: '$job', n: { $sum: 1 } } }]);
   const byJob = Object.fromEntries(counts.map((c) => [String(c._id), c.n]));
